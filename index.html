@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumière d'hiver</title>
+<meta name="claude:search" content="Compagnon d'hiver en français pour la lumière du jour et le froid dans les villes canadiennes. Choisissez une ville pour voir le lever et le coucher du soleil, la durée du jour, la clarté regagnée depuis le jour le plus court et les dates où le soleil se couche après 17 h et 18 h. Comprend un calculateur de refroidissement éolien et de risque d'engelures selon la formule d'Environnement Canada, en °C, et un petit carnet des minutes passées dehors. Affiche aussi le temps de clarté qui reste, la première et la dernière lueur du crépuscule, pour près de 30 villes groupées par province, et propose la meilleure fenêtre pour une marche selon la durée choisie, à ajouter à Google Agenda, Outlook ou Apple Calendrier. Quand la connexion est possible, affiche la météo en direct et les prochaines heures. Couleurs de ciel enneigé et courbe du soleil, comme un almanach.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+ --bg:light-dark(#f6faff,#07111c);
+ --ink:light-dark(#0b1f33,#e6f0fa);
+ --mute:light-dark(#4a5f74,#9fb3c8);
+ --sky1:light-dark(#9fd0ff,#0b2340);
+ --sky2:light-dark(#e3f1ff,#132d4d);
+ --snow:light-dark(#ffffff,#0d1b2b);
+ --line:light-dark(#c9dcee,#23384f);
+ --ice:light-dark(#1f6fc5,#7cb8ff);
+ --sun:light-dark(#f2552c,#ff7a52);
+ --sunsoft:color-mix(in srgb,var(--sun) 22%,transparent);
+ --card:light-dark(#ffffff,#0e1d2e)}
+:root.dark{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:8px}
+p{margin:0}
+.hero{background:linear-gradient(180deg,var(--sky1),var(--sky2))}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--sun);border-color:var(--sun);color:#fff}
+:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+#custom{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}
+#custom[hidden]{display:none}
+#custom input{width:9em}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 40px;align-items:center;margin-top:24px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(44px,7vw,76px);font-weight:800;line-height:1}
+.sub{font-size:18px;margin-top:6px}
+.date{font-size:clamp(20px,2.6vw,26px);font-weight:600;margin:0}
+.dnav{display:flex;align-items:center;gap:10px;margin-top:8px}
+.dnav button{min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1;flex:none}
+.dnav button:disabled{opacity:.35;cursor:default}
+.rel{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:600;color:var(--sun)}
+.rel button{min-height:36px;padding:4px 14px;font-size:14px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#remBanner{position:fixed;left:12px;right:12px;top:12px;z-index:10;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:var(--sun);color:#fff;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#remBanner button{background:#fff;color:#000;border:0;font-weight:700}
+.date span{color:var(--mute);font-weight:400;white-space:nowrap}
+.wxhero{margin-top:12px;font-size:17px}
+.wxhero b{font-size:clamp(28px,4vw,36px);font-weight:800;margin-right:6px}
+.wx{margin-top:16px}
+.wx .l{font-weight:600;margin-top:8px}
+.hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(84px,1fr);gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px}
+.hours div{padding:8px 4px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:center;font-size:13px;line-height:1.35}
+.hours div.day{border-top:4px solid var(--sun)}
+.hours b{display:block;font-size:18px}
+.live{margin-top:10px;font-size:17px;font-weight:600;color:var(--ice)}
+.gain{margin-top:16px;font-size:20px;font-weight:600}
+.gain b{color:var(--sun)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin:20px 0}
+.facts div{border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding-top:6px}
+.facts dt{font-size:14px;color:var(--mute)}
+.facts dd{margin:0;font-size:20px;font-weight:600}
+.facts dd.small{font-size:13px;font-weight:400;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--mute)}
+figure{margin:0}
+#sky{display:block;width:100%;border-radius:16px}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 48px;margin-top:20px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.ms{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ms li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.ms .l{font-weight:600}
+.ms .d{text-align:end;font-weight:600}
+.ms .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.ms .bar i{display:block;height:100%;background:var(--sun);border-radius:4px}
+.ms .w{grid-column:1/-1;font-size:14px;color:var(--mute)}
+#year{display:block;width:100%}
+.cold{background:var(--snow);border-block:1px solid var(--line)}
+.wc{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px 48px;margin-top:20px;align-items:start}
+@media(max-width:820px){.wc{grid-template-columns:minmax(0,1fr)}}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.inputs input{width:100%}
+.presets{margin-top:12px}
+.presets button{font-size:14px}
+#wcv{font-size:clamp(56px,9vw,96px);font-weight:800;line-height:1}
+#wcband{font-size:22px;font-weight:800;margin-top:6px}
+#wcadv{margin-top:6px;max-width:60ch}
+.bands{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:20px}
+.bands div{padding:8px 6px;border-radius:8px;font-size:13px;line-height:1.3;background:var(--bg);border:1px solid var(--line)}
+.bands div b{display:block;font-size:14px}
+.bands div.on{background:var(--sun);border-color:var(--sun);color:#fff}
+@media(max-width:600px){.bands{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.walk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 32px;align-items:center;margin-top:20px;padding:20px;border-radius:16px;background:var(--card);border:2px solid var(--sun)}
+.cal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+.cal .l{font-weight:600;margin-bottom:8px}
+.cal .note{margin-top:8px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
+a.btn:hover,button:hover{border-color:var(--sun)}
+#walkWhen{font-size:15px;font-weight:800;color:var(--sun)}
+@media(max-width:700px){.walk{grid-template-columns:minmax(0,1fr)}}
+.wtime{font-size:clamp(30px,4.5vw,44px);font-weight:800;line-height:1.1}
+.log{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 48px;margin-top:20px;align-items:end}
+@media(max-width:820px){.log{grid-template-columns:minmax(0,1fr)}}
+#todayMin{font-size:clamp(48px,7vw,72px);font-weight:800;line-height:1}
+.streak{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.streak b{font-size:clamp(40px,6vw,56px);font-weight:800;color:var(--sun);line-height:1}
+.streak span{font-weight:700}
+.am{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600;cursor:pointer}
+.am input{width:22px;height:22px;accent-color:var(--sun);margin:0}
+.badges li.amb.on .t::before{content:"☀ "}
+.cheer{margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--sunsoft);border:2px solid var(--sun);font-weight:700}
+.bt{margin:22px 0 10px;font-size:18px}
+.badges{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badges li{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.badges li .t{font-weight:700}
+.badges li .p{font-size:13px;color:var(--mute)}
+.badges li .bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.badges li .bar i{display:block;height:100%;background:var(--sun)}
+.badges li.on{border:2px solid var(--sun);background:var(--sunsoft)}
+.badges li.on .t::before{content:"★ ";color:var(--sun)}
+.badges li:not(.on) .t{color:var(--mute)}
+.badges li.new{animation:pop .7s ease 2}
+@keyframes pop{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.badges li.new{animation:none}}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:120px}
+.days div{display:flex;flex-direction:column;justify-content:end;height:100%;gap:4px;text-align:center;font-size:13px;color:var(--mute)}
+.days i{display:block;border-radius:4px 4px 0 0;background:var(--line);min-height:3px}
+.days i.ok{background:var(--sun)}
+footer{font-size:14px;color:var(--mute)}
+footer p+p{margin-top:8px}
+@media(prefers-reduced-motion:no-preference){.ms .bar i{transition:width .3s}}
+#theme{font-size:14px}
+</style>
+<script>try{if(localStorage.getItem("winterlight.theme")==='"dark"')document.documentElement.classList.add("dark")}catch(e){}</script>
+</head>
+<body>
+<div id="remBanner" role="alert" hidden><span id="remBannerTxt"></span><button type="button" id="remBannerX">OK</button></div>
+<header class="band hero">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Lumière d'hiver</h1>
+    <div class="dnav">
+     <button type="button" id="prev" aria-label="Jour précédent" title="Jour précédent (touche ←)">←</button>
+     <p class="date" id="today"></p>
+     <button type="button" id="next" aria-label="Jour suivant" title="Jour suivant (touche →)">→</button>
+    </div>
+    <p class="rel" id="rel" hidden><span id="relTxt"></span> <button type="button" id="back">Revenir à aujourd'hui</button></p>
+   </div>
+   <div class="row" style="align-items:end">
+   <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+   <label for="city">Ville
+    <select id="city"></select>
+   </label>
+   </div>
+  </div>
+  <form id="custom" hidden>
+   <label for="lat">Latitude<input id="lat" type="number" step="0.0001" min="-89.9" max="89.9" inputmode="decimal" placeholder="45.50"></label>
+   <label for="lon">Longitude<input id="lon" type="number" step="0.0001" min="-180" max="180" inputmode="decimal" placeholder="-73.57"></label>
+   <button type="submit" class="pri">Utiliser cet endroit</button>
+   <p class="note" id="customMsg">Heures affichées dans le fuseau horaire de votre appareil.</p>
+  </form>
+  <div class="grid">
+   <div>
+    <p class="big" id="dl">–</p>
+    <p class="sub">de clarté <span id="dword">aujourd'hui</span> à <b id="cname"></b></p>
+    <p class="live" id="live" aria-live="polite"></p>
+    <p class="wxhero" id="wxHero"></p>
+    <p class="gain" id="gain"></p>
+    <dl class="facts">
+     <div><dt>Lever du soleil</dt><dd id="rise">–</dd></div>
+     <div><dt>Coucher du soleil</dt><dd id="set">–</dd></div>
+     <div><dt>Première lueur</dt><dd id="dawn">–</dd></div>
+     <div><dt>Dernière lueur</dt><dd id="dusk">–</dd></div>
+     <div><dt>Midi solaire</dt><dd id="noon">–</dd><dd class="small" id="noonAlt"></dd></div>
+     <div><dt id="tomL">Demain</dt><dd id="tom">–</dd></div>
+    </dl>
+    <div class="row"><button id="copy" type="button">Copier le résumé du jour</button><span class="note" id="copied" aria-live="polite"></span></div>
+   </div>
+   <figure>
+    <svg id="sky" role="img" aria-label="Hauteur du soleil aujourd'hui, comparée au plein été"></svg>
+    <figcaption>Angle du soleil au-dessus de l'horizon au fil de la journée : aujourd'hui (orange) et en plein été (pointillés). Bande pâle : crépuscule. Zone orangée : votre meilleure fenêtre de marche.</figcaption>
+   </figure>
+  </div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Quand aller marcher</h2>
+  <p class="note">Choisissez la durée : l'app propose le moment le plus lumineux et le plus confortable, selon le soleil et, si elle est disponible, la prévision météo.</p>
+  <div class="walk">
+   <label for="walkLen">Durée de la marche
+    <select id="walkLen"><option value="15">15 min</option><option value="20">20 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select>
+   </label>
+   <div>
+    <p class="note" id="walkWhen">Meilleure fenêtre</p>
+    <p class="wtime" id="walkTime">–</p>
+    <p id="walkMsg"></p>
+   </div>
+   <button type="button" class="pri" id="walkLog">Ajouter au carnet</button>
+   <div class="cal" id="cal" hidden>
+    <p class="l">Ajouter au calendrier</p>
+    <div class="row">
+     <a class="btn" id="calG" href="https://calendar.google.com/" target="_blank" rel="noopener">Google Agenda</a>
+     <a class="btn" id="calO" href="https://outlook.live.com/calendar/" target="_blank" rel="noopener">Outlook.com</a>
+     <a class="btn" id="calM" href="https://outlook.office.com/calendar/" target="_blank" rel="noopener">Microsoft 365</a>
+     <button type="button" id="calI">Apple Calendrier / autre (.ics)</button>
+    </div>
+    <p class="note" id="calMsg" aria-live="polite"></p>
+   </div>
+   <div class="cal" id="remind" hidden>
+    <p class="l">Rappel</p>
+    <div class="row">
+     <label for="remBefore" class="sr">Quand me prévenir</label>
+     <select id="remBefore"><option value="15">15 min avant</option><option value="30">30 min avant</option><option value="60">1 h avant</option><option value="0">Au début</option></select>
+     <button type="button" class="pri" id="remSet">Me rappeler</button>
+     <button type="button" id="remCancel" hidden>Annuler le rappel</button>
+    </div>
+    <p class="note" id="remMsg" aria-live="polite"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band cold">
+ <div class="wrap">
+  <h2>Météo et froid ressenti</h2>
+  <p class="note">Remplis automatiquement avec la météo actuelle; modifiez-les pour vérifier une autre prévision. Formule de refroidissement éolien et conseils contre les engelures d'Environnement Canada.</p>
+  <div class="wx">
+   <p class="note" id="wxStatus">Chargement de la météo en direct…</p>
+   <p class="l" id="wxHoursTitle" hidden>Prochaines heures</p>
+   <div class="hours" id="wxHours"></div>
+   <p class="note" id="wxLegend" hidden>Bordure orange : soleil levé. Préc. : risque de précipitations.</p>
+  </div>
+  <div class="wc">
+   <div>
+    <div class="inputs">
+     <label for="temp">Température de l'air (°C)<input id="temp" type="number" step="1" inputmode="numeric" value="-15"></label>
+     <label for="wind">Vent (km/h)<input id="wind" type="number" step="1" min="0" inputmode="numeric" value="30"></label>
+    </div>
+    <div class="row presets" id="presets"></div>
+    <button type="button" id="wxUse" hidden style="margin-top:12px">Revenir à la météo en direct</button>
+   </div>
+   <div>
+    <p class="note">Froid ressenti</p>
+    <p id="wcv">–</p>
+    <p id="wcband"></p>
+    <p id="wcadv"></p>
+    <div class="bands" id="bands"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="aheadTitle">La lumière revient</h2>
+  <p class="note">Chaque date est le premier jour où ça arrive, en tenant compte des changements d'heure.</p>
+  <div class="two">
+   <ul class="ms" id="ms"></ul>
+   <div>
+    <p class="l" id="yearTitle" style="font-weight:600"></p>
+    <svg id="year" role="img" aria-label="Heures de clarté au fil de l'année"></svg>
+    <p class="note" id="yearNote"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Carnet de sorties</h2>
+  <p class="note">Dehors, même sous les nuages, la lumière du jour est bien plus forte que l'éclairage intérieur. Notez vos minutes passées dehors; elles restent sur cet appareil seulement.</p>
+  <div class="log">
+   <div>
+    <p id="todayMin">0 min</p>
+    <p class="sub" id="todayMsg"></p>
+    <div class="row" style="margin-top:16px">
+     <button type="button" class="pri" data-add="10">+10 min</button>
+     <button type="button" class="pri" data-add="20">+20 min</button>
+     <button type="button" id="undo">Annuler</button>
+     <label for="goal" style="display:flex;gap:8px;align-items:center">Objectif
+      <select id="goal"><option value="15">15 min</option><option value="20" selected>20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select>
+     </label>
+    </div>
+    <label class="am" for="amChk"><input type="checkbox" id="amChk"> <span id="amLbl">Sortie du matin</span></label>
+    <p class="note" id="window" style="margin-top:12px"></p>
+   </div>
+   <div>
+    <div class="streak">
+     <p><b id="streakN">0</b> <span id="streakU">jour de suite</span></p>
+     <p class="note" id="streakRec"></p>
+    </div>
+    <p class="note" id="streak" style="margin-bottom:8px"></p>
+    <div class="days" id="days" aria-label="Minutes dehors pendant les 14 derniers jours"></div>
+    <p class="note" id="season" style="margin-top:12px"></p>
+   </div>
+  </div>
+  <p class="cheer" id="cheer" role="status" hidden></p>
+  <h3 class="bt">Jalons</h3>
+  <ul class="badges" id="badges"></ul>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p>Les heures du soleil sont calculées sur votre appareil à partir des coordonnées choisies (précision d'environ une minute; les collines et les immeubles peuvent cacher le soleil plus tôt). Les heures suivent les règles de fuseau horaire de votre navigateur, alors gardez-le à jour : certaines provinces ont changé leur façon de régler l'heure en 2026. Le refroidissement éolien utilise le vent prévu à 10 m, comme dans les prévisions d'Environnement Canada. Toutes les températures sont en degrés Celsius.</p>
+  <p>Si une baisse de moral dure plus de deux semaines cet hiver, parlez-en à un médecin. Au Canada, appelez ou textez le 988 en tout temps pour du soutien en cas de crise suicidaire.</p>
+ </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const CITIES=[
+ ["Montréal",45.5017,-73.5673,"America/Toronto"],
+ ["Québec",46.8139,-71.2080,"America/Toronto"],
+ ["Sherbrooke",45.4042,-71.8929,"America/Toronto"],
+ ["Gatineau / Ottawa",45.4215,-75.6972,"America/Toronto"],
+ ["Toronto",43.6532,-79.3832,"America/Toronto"],
+ ["Halifax",44.6488,-63.5752,"America/Halifax"],
+ ["Moncton",46.0878,-64.7782,"America/Moncton"],
+ ["Charlottetown",46.2382,-63.1311,"America/Halifax"],
+ ["St. John's",47.5615,-52.7126,"America/St_Johns"],
+ ["Winnipeg",49.8951,-97.1384,"America/Winnipeg"],
+ ["Regina",50.4452,-104.6189,"America/Regina"],
+ ["Saskatoon",52.1332,-106.6700,"America/Regina"],
+ ["Calgary",51.0447,-114.0719,"America/Edmonton"],
+ ["Edmonton",53.5461,-113.4938,"America/Edmonton"],
+ ["Vancouver",49.2827,-123.1207,"America/Vancouver"],
+ ["Victoria",48.4284,-123.3656,"America/Vancouver"],
+ ["Whitehorse",60.7212,-135.0568,"America/Whitehorse"],
+ ["Yellowknife",62.4540,-114.3718,"America/Edmonton"],
+ ["Iqaluit",63.7467,-68.5170,"America/Iqaluit"],
+ ["Paris",48.8566,2.3522,"Europe/Paris"],
+ // new cities go at the end: saved choices are stored by position
+ ["Trois-Rivières",46.3432,-72.5477,"America/Toronto"],
+ ["Saguenay",48.4284,-71.0685,"America/Toronto"],
+ ["Rimouski",48.4489,-68.5240,"America/Toronto"],
+ ["Gaspé",48.8316,-64.4869,"America/Toronto"],
+ ["Sept-Îles",50.2169,-66.3810,"America/Toronto"],
+ ["Rouyn-Noranda",48.2366,-79.0230,"America/Toronto"],
+ ["Sudbury",46.4917,-80.9930,"America/Toronto"],
+ ["Thunder Bay",48.3809,-89.2477,"America/Toronto"],
+ ["Fredericton",45.9636,-66.6431,"America/Moncton"]
+];
+const GROUPS=[
+ ["Québec",[0,1,20,2,21,22,23,24,25,3]],
+ ["Ontario",[4,26,27]],
+ ["Atlantique",[5,6,28,7,8]],
+ ["Prairies",[9,10,11,12,13]],
+ ["Colombie-Britannique",[14,15]],
+ ["Territoires",[16,17,18]],
+ ["Ailleurs",[19]]
+];
+const myTZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"}catch(e){return "UTC"}})();
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---- sun position (NOAA solar calculator formulas) ---- */
+/*SUN-START*/
+const PI=Math.PI,rad=PI/180,dayMs=864e5;
+// NOAA solar calculator (Meeus): declination and equation of time for an instant t (ms since 1970, UTC)
+function solar(t){
+ const T=(t/dayMs+2440587.5-2451545)/36525;
+ const L0=(280.46646+T*(36000.76983+T*0.0003032))%360;
+ const M=357.52911+T*(35999.05029-0.0001537*T);
+ const e=0.016708634-T*(0.000042037+0.0000001267*T);
+ const Mr=M*rad;
+ const C=Math.sin(Mr)*(1.914602-T*(0.004817+0.000014*T))+Math.sin(2*Mr)*(0.019993-0.000101*T)+Math.sin(3*Mr)*0.000289;
+ const om=(125.04-1934.136*T)*rad;
+ const lam=(L0+C-0.00569-0.00478*Math.sin(om))*rad;
+ const eps=(23+(26+(21.448-T*(46.815+T*(0.00059-T*0.001813)))/60)/60+0.00256*Math.cos(om))*rad;
+ const dec=Math.asin(Math.sin(eps)*Math.sin(lam));
+ const y=Math.tan(eps/2)**2,L=L0*rad;
+ const eot=4/rad*(y*Math.sin(2*L)-2*e*Math.sin(Mr)+4*e*y*Math.sin(Mr)*Math.cos(2*L)-0.5*y*y*Math.sin(4*L)-1.25*e*e*Math.sin(2*Mr));
+ return{dec,eot};
+}
+function sunAlt(t,lat,lng){
+ const {dec,eot}=solar(t);
+ const utcMin=((t%dayMs)+dayMs)%dayMs/6e4;
+ const H=((utcMin+eot+4*lng)/4-180)*rad,phi=lat*rad;
+ return Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H))/rad;
+}
+function sunDay(lat,lng,Y,Mo,D){
+ // solar noon: 12:00 local mean solar time, corrected by the equation of time
+ const base=Date.UTC(Y,Mo-1,D,12)-lng*4*6e4;
+ let nt=base;for(let i=0;i<3;i++)nt=base-solar(nt).eot*6e4;
+ const noon=new Date(nt),peak=sunAlt(nt,lat,lng),half=dayMs/2,lo=nt-half,hi=nt+half;
+ // time when the sun's centre crosses altitude h between a and b (rising if up), by bisection on the
+ // true altitude so each event uses its own declination; null when it doesn't cross there
+ const cross=(h,a,b,up)=>{
+  const g=x=>sunAlt(x,lat,lng)-h;
+  if((g(a)>0)===up||(g(b)>0)!==up)return null;
+  for(let i=0;i<34;i++){const m=(a+b)/2;if((g(m)>0)===up)b=m;else a=m}
+  return new Date((a+b)/2);
+ };
+ // sunrise/sunset: centre 0.833° below the horizon (refraction plus half the disc)
+ // first/last light: civil twilight, centre 6° below the horizon
+ const r={noon,peak,rise:null,set:null,len:0,dawn:null,dusk:null};
+ const H0=-0.833;
+ if(peak>H0){
+  if(sunAlt(lo,lat,lng)>=H0||sunAlt(hi,lat,lng)>=H0)r.len=dayMs;
+  else{r.rise=cross(H0,lo,nt,true);r.set=cross(H0,nt,hi,false);r.len=r.set-r.rise}
+ }
+ if(r.len<dayMs){
+  r.dawn=cross(-6,lo,r.rise?r.rise.getTime():nt,true);
+  r.dusk=cross(-6,r.set?r.set.getTime():nt,hi,false);
+ }
+ return r;
+}
+/*SUN-END*/
+
+/* ---- dates and time zones ---- */
+const fmtCache={};
+const fmt=(tz,o,loc="en-US")=>{const k=loc+tz+JSON.stringify(o);return fmtCache[k]||(fmtCache[k]=new Intl.DateTimeFormat(loc,Object.assign({timeZone:tz},o)))};
+function parts(tz,t){const o={};for(const p of fmt(tz,{year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"}).formatToParts(new Date(t)))if(p.type!=="literal")o[p.type]=+p.value;return o}
+const minOf=(tz,t)=>{const p=parts(tz,t);return p.hour*60+p.minute};
+const clock=(tz,t)=>t==null?"–":fmt(tz,{hour:"numeric",minute:"2-digit",hourCycle:"h23"},"fr-CA").format(t);
+const shift=(Y,M,D,k)=>{const d=new Date(Date.UTC(Y,M-1,D+k));return[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()]};
+const dayName=(Y,M,D)=>fmt("UTC",{weekday:"short",month:"short",day:"numeric"},"fr-CA").format(Date.UTC(Y,M-1,D));
+const shortDate=(Y,M,D)=>fmt("UTC",{month:"short",day:"numeric"},"fr-CA").format(Date.UTC(Y,M-1,D));
+const offsetMs=(tz,t)=>{const s=Math.floor(t/1000)*1000,p=parts(tz,s);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-s};
+const midnight=(tz,Y,M,D)=>Date.UTC(Y,M-1,D)-offsetMs(tz,Date.UTC(Y,M-1,D,12));
+function dur(ms){const m=Math.round(ms/6e4),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`}
+function delta(ms){
+ const s=Math.round(Math.abs(ms)/1000);
+ if(s<60)return`${s} s`;
+ const m=Math.floor(s/60);
+ if(m<60)return`${m} min ${s%60} s`;
+ return`${Math.floor(m/60)} h ${m%60} min`;
+}
+const dot=s=>/\.$/.test(s)?s:s+".";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---- place ---- */
+const sel=$("city");
+sel.innerHTML=GROUPS.map(([g,ix])=>`<optgroup label="${esc(g)}">${ix.map(i=>`<option value="${i}">${esc(CITIES[i][0])}</option>`).join("")}</optgroup>`).join("")+`<option value="custom">Autre endroit (coordonnées)…</option>`;
+// first visit: start from the first city in the device's own time zone (Montréal if none matches)
+const tzCity=Math.max(0,GROUPS.flatMap(g=>g[1]).find(i=>CITIES[i][3]===myTZ)??0);
+let saved=store.get("winterlight.place",null)||{v:String(tzCity)};
+function place(){
+ if(sel.value==="custom"){
+  const lat=parseFloat($("lat").value),lon=parseFloat($("lon").value);
+  if(isFinite(lat)&&isFinite(lon)&&Math.abs(lat)<=89.9&&Math.abs(lon)<=180)return{name:"l'endroit choisi",lat,lng:lon,tz:myTZ};
+  return null;
+ }
+ const c=CITIES[+sel.value]||CITIES[0];
+ return{name:c[0],lat:c[1],lng:c[2],tz:c[3]};
+}
+if(saved.v==="custom"){sel.value="custom";$("lat").value=saved.lat??"";$("lon").value=saved.lon??""}
+else if(CITIES[+saved.v])sel.value=String(saved.v);
+$("custom").hidden=sel.value!=="custom";
+
+let P=null,today=null,info=null,off=0;
+const OFFMAX=365;
+const capf=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const longDate=(Y,M,D)=>fmt("UTC",{weekday:"long",day:"numeric",month:"long",year:"numeric"},"fr-CA").format(Date.UTC(Y,M-1,D));
+const relWord=k=>k===0?"aujourd'hui":k===1?"demain":k===-1?"hier":k>0?`dans ${k} jours`:`il y a ${-k} jours`;
+
+function render(){
+ P=place();
+ if(!P){$("customMsg").textContent="Entrez une latitude (−89,9 à 89,9) et une longitude (−180 à 180).";return}
+ $("customMsg").textContent=`Heures affichées dans le fuseau horaire de votre appareil (${myTZ}).`;
+ const now=Date.now(),p=parts(P.tz,now);
+ today=[p.year,p.month,p.day];
+ const day=k=>{const d=shift(...today,k);return Object.assign(sunDay(P.lat,P.lng,...d),{ymd:d,k})};
+ const T=day(off),Tm=day(off+1);
+ const sel=T.ymd;
+ // shortest and longest day within the year before the shown day decide which way the light is going
+ let lo=T,hi=T;
+ for(let k=off-1;k>=off-365;k--){const d=day(k);if(d.len<lo.len)lo=d;if(d.len>hi.len)hi=d}
+ const growing=lo.k>hi.k||(lo.k===hi.k&&Tm.len>=T.len);
+ info={T,Tm,lo,hi,growing,day,sel};
+
+ const dateTxt=capf(longDate(...sel));
+ $("today").innerHTML=off===0?`${esc(dateTxt)} <span>· ${esc(clock(P.tz,now))} à ${esc(P.name)}</span>`:`${esc(dateTxt)} <span>· ${esc(P.name)}</span>`;
+ $("rel").hidden=off===0;
+ $("relTxt").textContent=capf(relWord(off));
+ $("prev").disabled=off<=-OFFMAX;$("next").disabled=off>=OFFMAX;
+ $("dword").textContent=off===0?"aujourd'hui":off===1?"demain":off===-1?"hier":"ce jour-là";
+ $("tomL").textContent=off===0?"Demain":"Le lendemain";
+ $("cname").textContent=P.name;
+ $("dl").textContent=dur(T.len);
+ $("rise").textContent=T.rise?clock(P.tz,T.rise):(T.len?"Ne se couche pas":"Ne se lève pas");
+ $("set").textContent=T.set?clock(P.tz,T.set):(T.len?"Ne se couche pas":"Ne se lève pas");
+ $("noon").textContent=clock(P.tz,T.noon);
+ $("noonAlt").textContent=T.peak>0?`Soleil à ${Math.round(T.peak)}° au-dessus de l'horizon (angle)`:"Soleil sous l'horizon";
+ const tw=(t,other)=>t?clock(P.tz,t):T.len===dayMs?"–":T.rise?"Lueur toute la nuit":other?"–":"Pas de lueur";
+ $("dawn").textContent=tw(T.dawn,T.dusk);
+ $("dusk").textContent=tw(T.dusk,T.dawn);
+ const dT=Tm.len-T.len;
+ $("tom").textContent=Math.abs(dT)<1000?"À peu près pareil":`${dT>0?"+":"−"}${delta(dT)} de clarté`;
+
+ let g;
+ if(T.len===0&&lo.len===0)g="Le soleil reste sous l'horizon aujourd'hui.";
+ else if(growing){
+  g=lo.k===off?`${off===0?"Aujourd'hui":"Ce jour-là"}, c'est le jour le plus court de l'année.`:`<b>+${esc(delta(T.len-lo.len))}</b> de clarté depuis le jour le plus court, le ${esc(dot(shortDate(...lo.ymd)))}`;
+ }else{
+  g=hi.k===off?`${off===0?"Aujourd'hui":"Ce jour-là"}, c'est le jour le plus long de l'année.`:`<b>−${esc(delta(hi.len-T.len))}</b> depuis le jour le plus long, le ${esc(dot(shortDate(...hi.ymd)))}`;
+ }
+ $("gain").innerHTML=g;
+ live();
+ renderWx();
+ loadWx();
+ walk();
+ drawSky();
+ milestones();
+ drawYear();
+ lightWindow();
+}
+
+/* ---- live status ---- */
+function live(){
+ const {T,Tm}=info,now=Date.now();
+ let t="";
+ if(off!==0){
+  t=T.rise?`Le soleil ${off<0?"s'est levé":"se lèvera"} à ${clock(P.tz,T.rise)} et ${off<0?"s'est couché":"se couchera"} à ${clock(P.tz,T.set)}.`:"";
+ }else if(T.rise&&T.set){
+  if(now<T.rise)t=`Le soleil se lève dans ${dur(T.rise-now)}.`;
+  else if(now<T.set)t=`Il reste ${dur(T.set-now)} de clarté aujourd'hui.`;
+  else t=Tm.rise?`Soleil couché. Il se lèvera demain à ${clock(P.tz,Tm.rise)}.`:"Soleil couché.";
+ }
+ $("live").textContent=t;
+}
+
+/* ---- live weather (Open-Meteo, GEM model from Environment Canada) ---- */
+// Pages on claude.ai cannot reach other sites, so this only works where the page is opened
+// from its file; everywhere else it falls back to typing the forecast in by hand.
+let WX=null,wxTry={key:"",t:0},wxBusy=false,manual=false;
+const placeKey=p=>p?`${p.lat.toFixed(3)},${p.lng.toFixed(3)}`:"";
+const deg=v=>{const r=Math.round(v);return`${r<0?"−":""}${Math.abs(r)}`};
+function wxDesc(c){
+ if(c==null)return"conditions inconnues";
+ if(c===0)return"ciel dégagé";if(c===1)return"généralement dégagé";if(c===2)return"partiellement nuageux";if(c===3)return"couvert";
+ if(c===45||c===48)return"brouillard";if(c>=51&&c<=55)return"bruine";if(c===56||c===57)return"bruine verglaçante";
+ if(c===61)return"pluie faible";if(c===63)return"pluie modérée";if(c===65)return"forte pluie";if(c===66||c===67)return"pluie verglaçante";
+ if(c===71)return"neige faible";if(c===73)return"neige modérée";if(c===75)return"forte neige";if(c===77)return"grains de neige";
+ if(c>=80&&c<=82)return"averses de pluie";if(c===85||c===86)return"averses de neige";if(c===95)return"orage";if(c===96||c===99)return"orage avec grêle";
+ return"conditions variables";
+}
+const num=v=>typeof v==="number"&&isFinite(v)?v:null;
+function wxAt(t){
+ if(!WX)return null;
+ const h=WX.h,s=t/1000,n=h.t.length;
+ if(!n||s<h.t[0]||s>h.t[n-1])return null;
+ let i=0;while(i<n-2&&h.t[i+1]<=s)i++;
+ const f=(s-h.t[i])/(h.t[i+1]-h.t[i]),near=f<0.5?i:i+1;
+ const lin=a=>{const x=num(a[i]),y=num(a[i+1]);return x==null||y==null?null:x+(y-x)*f};
+ const temp=lin(h.temp),wind=lin(h.wind);
+ if(temp==null||wind==null)return null;
+ return{temp,wind,cloud:num(h.cloud[near]),pp:num(h.pp[near]),code:num(h.code[near])};
+}
+const feels=w=>windChill(w.temp,w.wind)??w.temp;
+async function loadWx(force){
+ if(!P||wxBusy)return;
+ const key=placeKey(P),now=Date.now();
+ if(!force&&WX&&WX.key===key&&now-WX.at<15*6e4)return;
+ if(!force&&wxTry.key===key&&now-wxTry.t<15*6e4)return;
+ wxTry={key,t:now};wxBusy=true;
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${P.lat}&longitude=${P.lng}&current=temperature_2m,wind_speed_10m,cloud_cover,precipitation,weather_code&hourly=temperature_2m,wind_speed_10m,cloud_cover,precipitation_probability,weather_code&past_days=7&forecast_days=8&timeformat=unixtime&timezone=auto&models=gem_seamless`;
+ let got=null;
+ try{
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+  const r=await fetch(url,{signal:ctl.signal});clearTimeout(tm);
+  if(r.ok){
+   const j=await r.json(),c=j&&j.current,h=j&&j.hourly;
+   if(c&&h&&Array.isArray(h.time)&&h.time.length>1&&num(c.temperature_2m)!=null&&num(c.wind_speed_10m)!=null)
+    got={key,at:Date.now(),cur:{temp:c.temperature_2m,wind:c.wind_speed_10m,cloud:num(c.cloud_cover),code:num(c.weather_code),t:num(c.time)},
+     h:{t:h.time,temp:h.temperature_2m||[],wind:h.wind_speed_10m||[],cloud:h.cloud_cover||[],pp:h.precipitation_probability||[],code:h.weather_code||[]}};
+  }
+ }catch(e){}
+ wxBusy=false;
+ if(placeKey(P)!==key)return;
+ if(got)WX=got;else if(WX&&WX.key!==key)WX=null;
+ renderWx();walk();drawSky();
+}
+function renderWx(){
+ const ok=WX&&P&&WX.key===placeKey(P);
+ $("wxUse").hidden=!(ok&&manual);
+ if(!ok){
+  $("wxHero").textContent="";$("wxHours").innerHTML="";$("wxHoursTitle").hidden=true;$("wxLegend").hidden=true;
+  $("wxStatus").textContent=wxBusy||!wxTry.t?"Chargement de la météo en direct…":"Météo en direct indisponible ici (connexion bloquée ou hors ligne). Entrez la température et le vent de votre prévision.";
+  return;
+ }
+ const c=WX.cur,rt=Math.round(c.temp),rw=Math.round(c.wind),f=Math.round(windChill(rt,rw)??rt);
+ if(!manual){$("temp").value=String(rt);$("wind").value=String(rw);renderWC()}
+ if(off!==0){wxDay();return}
+ $("wxHero").innerHTML=`<b>${esc(deg(rt))} °C</b> <span>${esc(wxDesc(c.code))}${f!==rt?` · ressenti ${esc(deg(f))} °C`:""} · vent ${esc(String(rw))} km/h</span>`;
+ $("wxStatus").textContent=`Météo en direct : prévisions Open-Meteo, modèle GEM d'Environnement Canada. Mise à jour à ${clock(P.tz,WX.at)}, actualisée toutes les 15 minutes.`;
+ const now=Date.now(),cells=[];
+ for(let i=0;i<WX.h.t.length&&cells.length<12;i++){
+  const t=WX.h.t[i]*1000;if(t<now-36e5+1)continue;
+  const w=wxAt(Math.min(t,WX.h.t[WX.h.t.length-1]*1000));if(!w)continue;
+  const up=sunAlt(t,P.lat,P.lng)>-0.833,pp=w.pp==null?"":`${Math.round(w.pp)} %`;
+  const hr=parts(P.tz,t).hour,fl=Math.round(feels(w));
+  cells.push(`<div class="${up?"day":""}" title="${esc(wxDesc(w.code))}">${hr} h<b>${esc(deg(w.temp))} °C</b>${fl!==Math.round(w.temp)?`ressenti ${esc(deg(fl))}°<br>`:""}${pp?`préc. ${esc(pp)}`:""}</div>`);
+ }
+ $("wxHours").innerHTML=cells.join("");
+ $("wxHoursTitle").hidden=!cells.length;
+ $("wxLegend").hidden=!cells.length;
+ $("wxHoursTitle").textContent="Prochaines heures";
+}
+// weather of the day being looked at: hourly values from midnight to midnight, place time
+function wxDay(){
+ const [Y,M,D]=info.sel,m0=midnight(P.tz,Y,M,D),m1=midnight(P.tz,...shift(Y,M,D,1));
+ const pts=[];for(let t=m0;t<m1;t+=36e5){const w=wxAt(t);if(w)pts.push({t,w})}
+ const past=off<0,word=past?"Météo de ce jour-là":"Prévision pour ce jour";
+ $("wxStatus").textContent=`${word} : Open-Meteo, modèle GEM d'Environnement Canada. Disponible de 7 jours avant à 7 jours après aujourd'hui.`;
+ if(pts.length<12){
+  $("wxHero").textContent=past?"Pas de données météo pour ce jour (historique sur 7 jours).":"Pas encore de prévision pour ce jour (prévisions sur 7 jours).";
+  $("wxHours").innerHTML="";$("wxHoursTitle").hidden=true;$("wxLegend").hidden=true;return;
+ }
+ const temps=pts.map(p=>p.w.temp),hiT=Math.max(...temps),loT=Math.min(...temps);
+ const nm=pts.reduce((b,p)=>Math.abs(p.t-info.T.noon)<Math.abs(b.t-info.T.noon)?p:b);
+ const pp=Math.max(...pts.map(p=>p.w.pp??0));
+ $("wxHero").innerHTML=`<b>${esc(deg(hiT))} °C</b> <span>au plus chaud · ${esc(deg(loT))} °C au plus froid · ${esc(wxDesc(nm.w.code))} vers midi · ressenti midi ${esc(deg(feels(nm.w)))} °C${past?"":` · précip. jusqu'à ${Math.round(pp)} %`}</span>`;
+ const cells=pts.filter(p=>parts(P.tz,p.t).hour%2===0).map(({t,w})=>{
+  const up=sunAlt(t,P.lat,P.lng)>-0.833,fl=Math.round(feels(w)),pr=w.pp==null?"":`préc. ${Math.round(w.pp)} %`;
+  return`<div class="${up?"day":""}" title="${esc(wxDesc(w.code))}">${parts(P.tz,t).hour} h<b>${esc(deg(w.temp))} °C</b>${fl!==Math.round(w.temp)?`ressenti ${esc(deg(fl))}°<br>`:""}${past?"":esc(pr)}</div>`;
+ });
+ $("wxHours").innerHTML=cells.join("");
+ $("wxHoursTitle").hidden=false;$("wxLegend").hidden=false;
+ $("wxHoursTitle").textContent=past?"Heure par heure, ce jour-là":"Heure par heure, ce jour-là (prévision)";
+ const box=$("wxHours"),f=box.querySelector(".day");box.scrollLeft=f?Math.max(0,f.offsetLeft-box.offsetLeft-8):0;
+}
+function bestWx(S,d,from){
+ if(!S.rise)return null;
+ const start=Math.max(+S.rise,from),end=+S.set-d;
+ if(end<start)return null;
+ const peak=Math.max(1,S.peak),starts=[];
+ for(let a=start;a<end;a+=6e5)starts.push(a);
+ starts.push(end);
+ let best=null;
+ for(const a of starts){
+  let sum=0,n=0,ok=true;
+  for(let t=a;t<=a+d+1;t+=Math.min(6e5,d/2)){
+   const w=wxAt(t);if(!w){ok=false;break}
+   // brighter sun, milder wind chill, fewer clouds and lower chance of rain or snow score higher
+   sum+=30*Math.max(0,sunAlt(t,P.lat,P.lng))/peak+feels(w)-0.4*(w.pp??0)-0.1*(w.cloud??0);n++;
+  }
+  if(ok&&n&&(!best||sum/n>best.score))best={a,b:a+d,score:sum/n};
+ }
+ return best;
+}
+function walkWx(d,now){
+ if(!WX||WX.key!==placeKey(P))return null;
+ const {T,Tm}=info;
+ if(T.rise&&d>=T.set-T.rise)return null;
+ let b=bestWx(T,d,Math.ceil(now/3e5)*3e5),k=0;
+ if(!b){if(!Tm.rise||d>=Tm.set-Tm.rise)return null;b=bestWx(Tm,d,0);k=1}
+ if(!b)return null;
+ const when=k?"Demain":b.a-now<=10*6e4?"Maintenant":"Aujourd'hui";
+ return{w:{a:b.a,b:b.b,k},when,msg:wxMsg(b,"Prévu")};
+}
+function wxMsg(b,lead){
+ const m=wxAt((b.a+b.b)/2);
+ const pp=m.pp==null||lead!=="Prévu"?"":`, ${Math.round(m.pp)} % de risque de précipitations`;
+ const fl=deg(feels(m)),tp=deg(m.temp);
+ return`${lead} : ${tp} °C${fl!==tp?`, ressenti ${fl} °C`:""}, ${wxDesc(m.code)}${pp}.`;
+}
+// another day than today: the best window of that day, with its weather when there is some
+function walkOther(d){
+ const {T}=info,past=off<0;
+ const when=capf(`${relWord(off)}, ${dayName(...info.sel)}`);
+ if(!T.rise&&T.len===dayMs)return{w:{a:+T.noon-d/2,b:+T.noon+d/2,k:0},when,msg:"Le soleil ne se couche pas ce jour-là : n'importe quel moment fait l'affaire, idéalement vers midi."};
+ if(!T.rise)return{w:null,when:"Pas de clarté",msg:"Le soleil ne se lève pas ce jour-là ici. Profitez des heures de lueur, au crépuscule."};
+ const fx=WX&&WX.key===placeKey(P)&&d<T.set-T.rise?bestWx(T,d,0):null;
+ if(fx)return{w:{a:fx.a,b:fx.b,k:0},when,msg:wxMsg(fx,past?"Météo":"Prévu")};
+ const bt=bestWin(T,d);
+ const h=Math.max(0,Math.round(sunAlt((bt.a+bt.b)/2,P.lat,P.lng)));
+ return{w:{...bt,k:0},when,msg:bt.short?`Il n'y a que ${dur(T.len)} de clarté ce jour-là : c'est toute la journée.`:h<3?"Le soleil reste très bas sur l'horizon ce jour-là.":`Le soleil ${past?"était":"sera"} au plus haut, à environ ${h}° au-dessus de l'horizon.`};
+}
+
+/* ---- best walking window ---- */
+// The sun is highest (brightest, warmest light) around solar noon, so the best window of a given
+// length is centred on solar noon, kept between sunrise and sunset.
+function bestWin(S,d){
+ if(!S.rise)return null;
+ if(d>=S.set-S.rise)return{a:+S.rise,b:+S.set,short:true};
+ const a=Math.max(+S.rise,Math.min(+S.noon-d/2,+S.set-d));
+ return{a,b:a+d,short:false};
+}
+function walk(){
+ const d=+$("walkLen").value*6e4,{T,Tm}=info,now=Date.now(),c=t=>clock(P.tz,t);
+ const alt=t=>Math.max(0,Math.round(sunAlt(t,P.lat,P.lng)));
+ const high=t=>{const h=alt(t);return h<3?"Le soleil restera très bas sur l'horizon : profitez de la lumière tant qu'elle dure.":`Le soleil sera au plus haut, à environ ${h}° au-dessus de l'horizon.`};
+ let w=null,when="",msg="";
+ const bt=bestWin(T,d),bm=bestWin(Tm,d),fx=off===0?walkWx(d,now):walkOther(d);
+ if(fx){w=fx.w;when=fx.when;msg=fx.msg}
+ else if(!T.rise&&T.len===dayMs){
+  when="Aujourd'hui";msg="Le soleil ne se couche pas : n'importe quel moment fait l'affaire, idéalement vers midi.";
+  w={a:+T.noon-d/2,b:+T.noon+d/2,k:0};
+ }else if(bt&&now<=bt.a){
+  w={...bt,k:0};when="Aujourd'hui";
+  msg=bt.short?`Il n'y a que ${dur(T.len)} de clarté aujourd'hui : c'est toute la journée.`:high((bt.a+bt.b)/2);
+ }else if(bt&&now<bt.b){
+  const b=Math.min(now+d,+T.set);
+  w={a:now,b,k:0};when="Maintenant";
+  msg=b-now<d?`C'est le moment : il reste ${dur(b-now)} de clarté, sortez maintenant.`:"C'est le meilleur moment de la journée : sortez maintenant.";
+ }else if(T.set&&now+d<=+T.set){
+  w={a:now,b:now+d,k:0};when="Maintenant";
+  msg=`La meilleure fenêtre (${c(bt.a)} à ${c(bt.b)}) est passée, mais il reste assez de clarté : partez avant ${c(+T.set-d)}.`;
+ }else if(bm){
+  w={...bm,k:1};when="Demain";
+  msg=bm.short?`Il n'y aura que ${dur(Tm.len)} de clarté demain : c'est toute la journée.`:high((bm.a+bm.b)/2);
+ }else{
+  when="Pas de clarté";msg="Le soleil ne se lève ni aujourd'hui ni demain ici. Profitez des heures de lueur, au crépuscule.";
+ }
+ info.walk=w;
+ $("walkWhen").textContent=when;
+ $("walkTime").textContent=w?`${c(w.a)} à ${c(w.b)}`:"–";
+ $("walkMsg").textContent=msg;
+ $("walkLog").hidden=!w||w.k!==0||off>0;
+ $("walkLog").textContent=`J'y suis allé${off<0?" ce jour-là":""} : ajouter ${$("walkLen").selectedOptions[0].text} au carnet`;
+ calLinks();
+}
+
+/* ---- add the walk to a calendar ---- */
+const enc=encodeURIComponent;
+const utcIso=t=>new Date(t).toISOString().replace(/\.\d{3}Z$/,"Z");
+const utcBasic=t=>utcIso(t).replace(/[-:]/g,"");
+function calEvent(){
+ const w=info&&info.walk;if(!w||!P||w.b<Date.now())return null;
+ const a=Math.floor(w.a/6e4)*6e4,b=Math.max(a+6e4,Math.floor(w.b/6e4)*6e4);
+ const where=P.name==="l'endroit choisi"?"":P.name;
+ const details=`${$("walkMsg").textContent} Proposé par Lumière d'hiver.`.trim();
+ return{a,b,title:"Marche à la lumière du jour",details,where};
+}
+function calLinks(){
+ const e=calEvent();
+ $("cal").hidden=!e;$("calMsg").textContent="";
+ if(!e){remPaint();return}
+ const loc=e.where?`&location=${enc(e.where)}`:"";
+ remPaint();
+ $("calG").href=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(e.title)}&dates=${utcBasic(e.a)}/${utcBasic(e.b)}&details=${enc(e.details)}${loc}`;
+ const ms=host=>`https://${host}/calendar/0/action/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&allday=false&subject=${enc(e.title)}&startdt=${enc(utcIso(e.a))}&enddt=${enc(utcIso(e.b))}&body=${enc(e.details)}${loc}`;
+ $("calO").href=ms("outlook.live.com");
+ $("calM").href=ms("outlook.office.com");
+}
+// iCalendar text: escape special characters and fold lines at 75 bytes, with CRLF line ends
+const icsEsc=v=>String(v).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+function icsFold(line){
+ const te=new TextEncoder(),out=[];let cur="",n=0;
+ for(const ch of line){
+  const b=te.encode(ch).length;
+  if(n+b>(out.length?74:75)){out.push(cur);cur="";n=0}
+  cur+=ch;n+=b;
+ }
+ out.push(cur);
+ return out.join("\r\n ");
+}
+function icsText(e){
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lumiere d'hiver//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+  `UID:${utcBasic(e.a)}-${Math.random().toString(36).slice(2,10)}@lumiere-hiver`,`DTSTAMP:${utcBasic(Date.now())}`,
+  `DTSTART:${utcBasic(e.a)}`,`DTEND:${utcBasic(e.b)}`,`SUMMARY:${icsEsc(e.title)}`,`DESCRIPTION:${icsEsc(e.details)}`];
+ if(e.where)L.push(`LOCATION:${icsEsc(e.where)}`);
+ L.push("BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsEsc(e.title)}`,"TRIGGER:-PT15M","END:VALARM","END:VEVENT","END:VCALENDAR");
+ return L.map(icsFold).join("\r\n")+"\r\n";
+}
+let DL=null;
+try{window.claude?.use?.("downloads")?.then(d=>{DL=d},()=>{})}catch(e){}
+$("calI").addEventListener("click",async()=>{
+ const e=calEvent();if(!e)return;
+ const name="marche-lumiere-hiver.ics",data=icsText(e),msg=$("calMsg");
+ if(DL){
+  try{await DL.save({filename:name,data});msg.textContent="Fichier enregistré : ouvrez-le pour ajouter la marche à votre calendrier (rappel 15 min avant).";}
+  catch(err){msg.textContent=err&&err.code==="declined"?"Enregistrement annulé.":"Le fichier n'a pas pu être enregistré ici; utilisez Google Agenda ou Outlook."}
+  return;
+ }
+ try{
+  const url=URL.createObjectURL(new Blob([data],{type:"text/calendar;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  msg.textContent="Ouvrez le fichier téléchargé pour ajouter la marche à votre calendrier (rappel 15 min avant).";
+ }catch(err){msg.textContent="Le téléchargement est bloqué ici; utilisez Google Agenda ou Outlook."}
+});
+
+/* ---- walk reminder ---- */
+// A web page can only alert while it is open (a background tab is fine). The calendar event
+// carries its own 15-minute alarm for a reminder that works with the page closed.
+const REMK="winterlight.rem";
+let rem=store.get(REMK,null),remAudio=null;
+if(!rem||typeof rem.at!=="number"||rem.at<Date.now()-10*6e4){rem=null;store.set(REMK,null)}
+const canNotify=()=>{try{return"Notification"in window&&window.isSecureContext!==false}catch(e){return false}};
+const remWhen=t=>`le ${dayName(...dateIn(t))} à ${clock(P.tz,t)}`;
+function dateIn(t){const p=parts(P.tz,t);return[p.year,p.month,p.day]}
+function remPaint(){
+ const e=calEvent(),box=$("remind");
+ if(rem&&!rem.fired){
+  box.hidden=false;$("remSet").hidden=true;$("remBefore").hidden=true;$("remCancel").hidden=false;
+  $("remMsg").textContent=`Rappel prévu ${rem.whenTxt}, pour la marche de ${rem.span} à ${rem.place}. Gardez cette page ouverte (un onglet en arrière-plan suffit). Pour être prévenu même page fermée ou sur votre téléphone, ajoutez aussi la marche à votre calendrier.`;
+  return;
+ }
+ $("remSet").hidden=false;$("remBefore").hidden=false;$("remCancel").hidden=true;
+ if(!e||!P){box.hidden=true;return}
+ box.hidden=false;
+ if(e.a<=Date.now()){$("remSet").hidden=true;$("remBefore").hidden=true;$("remMsg").textContent="C'est le moment : la fenêtre de marche a déjà commencé.";return}
+ if(!$("remMsg").dataset.keep)$("remMsg").textContent="";
+}
+function remFire(){
+ if(!rem||rem.fired)return;
+ const r=rem;rem={...r,fired:true};store.set(REMK,null);rem=null;
+ const body=`${r.place} : marche de ${r.span}. ${r.details}`;
+ let shown=false;
+ try{if(canNotify()&&Notification.permission==="granted"){new Notification("C'est l'heure de votre marche",{body,tag:"lumiere-hiver-marche"});shown=true}}catch(e){}
+ $("remBannerTxt").textContent=`C'est l'heure de votre marche (${r.span}).`;
+ $("remBanner").hidden=false;
+ if(!shown||document.visibilityState==="visible")beep();
+ if(document.visibilityState!=="visible"){const t0=document.title;document.title="⏰ Marche! · "+t0;addEventListener("focus",()=>{document.title=t0},{once:true})}
+ if(P&&info)remPaint();
+}
+function beep(){
+ try{
+  const ac=remAudio||(remAudio=new (window.AudioContext||window.webkitAudioContext)());
+  ac.resume&&ac.resume();
+  [0,0.35,0.7].forEach(dt=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.0001,ac.currentTime+dt);g.gain.exponentialRampToValueAtTime(0.25,ac.currentTime+dt+0.02);g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+dt+0.25);o.connect(g).connect(ac.destination);o.start(ac.currentTime+dt);o.stop(ac.currentTime+dt+0.3)});
+ }catch(e){}
+}
+function remTick(){if(rem&&!rem.fired&&Date.now()>=rem.at)remFire()}
+setInterval(remTick,15e3);
+document.addEventListener("visibilitychange",remTick);
+$("remBannerX").addEventListener("click",()=>{$("remBanner").hidden=true});
+$("remSet").addEventListener("click",async()=>{
+ const e=calEvent();if(!e)return;
+ const before=+$("remBefore").value*6e4,now=Date.now();
+ let at=e.a-before,msg=$("remMsg");
+ if(at<=now)at=now+5e3;
+ // unlock sound now, during the click, so the alert can play it later
+ try{remAudio=remAudio||new (window.AudioContext||window.webkitAudioContext)();remAudio.resume&&remAudio.resume()}catch(err){}
+ let perm="unavailable";
+ if(canNotify()){try{perm=Notification.permission==="default"?await Notification.requestPermission():Notification.permission}catch(err){perm="denied"}}
+ rem={at,a:e.a,b:e.b,place:e.where||"l'endroit choisi",span:`${clock(P.tz,e.a)} à ${clock(P.tz,e.b)}`,details:$("walkMsg").textContent,whenTxt:remWhen(at)};
+ store.set(REMK,rem);
+ remPaint();
+ if(perm!=="granted")msg.textContent+=perm==="denied"?" Les notifications sont bloquées pour cette page : le rappel s'affichera dans la page, avec un son.":" Notifications non disponibles ici : le rappel s'affichera dans la page, avec un son.";
+});
+$("remCancel").addEventListener("click",()=>{rem=null;store.set(REMK,null);$("remMsg").textContent="Rappel annulé.";$("remMsg").dataset.keep="1";remPaint();delete $("remMsg").dataset.keep});
+
+/* ---- sky chart ---- */
+const NS="http://www.w3.org/2000/svg";
+function drawSky(){
+ const svg=$("sky");if(!P||!info)return;
+ const W=svg.clientWidth||600,H=Math.round(Math.min(Math.max(W*0.56,220),400));
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("height",H);
+ const [Y,M,D]=info.sel;
+ const m0=midnight(P.tz,Y,M,D);
+ const summerMonth=P.lat>=0?6:12;
+ const ms0=midnight(P.tz,Y,summerMonth,21);
+ const pts=(base)=>{const a=[];for(let i=0;i<=96;i++)a.push([i/4,sunAlt(base+i*9e5,P.lat,P.lng)]);return a};
+ const tA=pts(m0),sA=pts(ms0);
+ const top=Math.max(30,...sA.map(a=>a[1]),...tA.map(a=>a[1]))+10,bot=-20;
+ const pad=12,lab=26,plotH=H-lab;
+ const x=h=>pad+(W-2*pad)*h/24,y=a=>((top-a)/(top-bot))*plotH;
+ const path=a=>a.map((q,i)=>(i?"L":"M")+x(q[0]).toFixed(1)+" "+y(q[1]).toFixed(1)).join("");
+ const hz=y(0);
+ let s=`<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient><clipPath id="cp"><rect x="0" y="0" width="${W}" height="${plotH}"/></clipPath></defs><g clip-path="url(#cp)">`;
+ s+=`<rect x="0" y="0" width="${W}" height="${hz}" fill="url(#g1)"/>`;
+ s+=`<rect x="0" y="${hz}" width="${W}" height="${plotH-hz}" style="fill:var(--snow)"/>`;
+ s+=`<rect x="0" y="${hz}" width="${W}" height="${y(-6)-hz}" style="fill:var(--sky1)" fill-opacity=".45"/>`;
+ s+=`<line x1="0" x2="${W}" y1="${hz}" y2="${hz}" style="stroke:var(--ink)" stroke-width="1.5"/>`;
+ const wk=info.walk;
+ if(wk&&wk.k===0){const a=x((wk.a-m0)/36e5),b=x((wk.b-m0)/36e5);s+=`<rect x="${a}" y="0" width="${Math.max(b-a,2)}" height="${plotH}" style="fill:var(--sun)" fill-opacity=".16"/>`}
+ s+=`<path d="${path(sA)}" fill="none" style="stroke:var(--ink)" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 6"/>`;
+ s+=`<path d="${path(tA)}" fill="none" style="stroke:var(--sun)" stroke-width="4" stroke-linecap="round"/>`;
+ s+=`</g>`;
+ const sMax=sA.reduce((b,q)=>q[1]>b[1]?q:b);
+ s+=`<text x="${Math.min(Math.max(x(sMax[0]),70),W-70)}" y="${y(sMax[1])-8}" text-anchor="middle" font-size="13" style="fill:var(--mute)">plein été : angle de ${Math.round(sMax[1])}°</text>`;
+ const {T}=info;
+ const fx=t=>x((t-m0)/36e5);
+ if(T.rise&&T.set){
+  const rx=fx(T.rise),sx=fx(T.set);
+  s+=`<text x="${Math.max(rx-6,pad+72)}" y="${hz+18}" text-anchor="end" font-size="13" font-weight="600" style="fill:var(--ink)">↑ ${esc(clock(P.tz,T.rise))}</text>`;
+  s+=`<text x="${Math.min(sx+6,W-pad-72)}" y="${hz+18}" text-anchor="start" font-size="13" font-weight="600" style="fill:var(--ink)">${esc(clock(P.tz,T.set))} ↓</text>`;
+ }
+ const tMax=tA.reduce((b,q)=>q[1]>b[1]?q:b);
+ if(tMax[1]>0)s+=`<text x="${Math.min(Math.max(x(tMax[0]),60),W-60)}" y="${y(tMax[1])-10}" text-anchor="middle" font-size="14" font-weight="800" style="fill:var(--sun)">${off===0?"aujourd'hui":"ce jour"} : angle de ${Math.round(tMax[1])}°</text>`;
+ const nh=(Date.now()-m0)/36e5;
+ if(off===0&&nh>=0&&nh<=24){
+  const na=sunAlt(Date.now(),P.lat,P.lng);
+  if(na>bot+2)s+=`<circle cx="${x(nh)}" cy="${y(na)}" r="9" style="fill:var(--sun);stroke:var(--snow)" stroke-width="3"/>`;
+ }
+ for(const h of[0,6,12,18,24]){
+  const lbl=["0 h","6 h","midi","18 h","24 h"][h/6];
+  s+=`<text x="${x(h)}" y="${H-6}" text-anchor="${h===0?"start":h===24?"end":"middle"}" font-size="13" style="fill:var(--mute)">${lbl}</text>`;
+ }
+ svg.innerHTML=s;
+}
+
+/* ---- milestones ---- */
+function milestones(){
+ const {day,growing}=info;
+ const L=[
+  ["Coucher du soleil après 16 h 30",d=>d.set&&minOf(P.tz,d.set)>=990],
+  ["Coucher du soleil après 17 h",d=>d.set&&minOf(P.tz,d.set)>=1020],
+  ["Coucher du soleil après 18 h",d=>d.set&&minOf(P.tz,d.set)>=1080],
+  ["Lever du soleil avant 7 h",d=>d.rise&&minOf(P.tz,d.rise)<420],
+  ["10 heures de clarté",d=>d.len>=36e6],
+  ["12 heures de clarté",d=>d.len>=432e5]
+ ];
+ const out=[];
+ const cache=[];
+ const get=k=>cache[k]||(cache[k]=day(k));
+ for(const [label,ok] of L){
+  if(ok(get(0))){out.push({label,k:0});continue}
+  let f=null;
+  for(let k=1;k<=366;k++)if(ok(get(k))){f=k;break}
+  if(f!=null)out.push({label,k:f});
+ }
+ out.sort((a,b)=>a.k-b.k);
+ $("aheadTitle").textContent=growing?"La lumière revient":"Les jours raccourcissent";
+ const max=Math.max(60,...out.map(o=>o.k));
+ $("ms").innerHTML=out.map(o=>{
+  const d=get(o.k).ymd;
+  const when=o.k===0?"Déjà là":o.k===1?"Demain":dayName(...d);
+  const away=o.k===0?"C'est déjà le cas aujourd'hui":o.k===1?"Dans 1 jour":`Dans ${o.k} jours`;
+  return`<li><span class="l">${esc(o.label)}</span><span class="d">${esc(when)}</span><span class="bar"><i style="width:${(100*(1-o.k/max)).toFixed(1)}%"></i></span><span class="w">${esc(away)}</span></li>`;
+ }).join("")||`<li>Aucun changement dans la prochaine année à cette latitude.</li>`;
+}
+
+/* ---- year chart ---- */
+function drawYear(){
+ const svg=$("year");if(!P||!info)return;
+ const [Y]=info.sel;
+ const n=(Date.UTC(Y+1,0,1)-Date.UTC(Y,0,1))/dayMs;
+ const L=[];for(let i=0;i<n;i++){const d=shift(Y,1,1,i);L.push({d,len:sunDay(P.lat,P.lng,...d).len/36e5})}
+ const lo=L.reduce((a,b)=>b.len<a.len?b:a),hi=L.reduce((a,b)=>b.len>a.len?b:a);
+ const W=svg.clientWidth||500,H=Math.round(Math.min(Math.max(W*0.45,180),260));
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("height",H);
+ const top=Math.ceil(hi.len/2)*2+2,pl=34,pb=24,pt=8;
+ const x=i=>pl+(W-pl-8)*i/(n-1),y=v=>pt+(H-pt-pb)*(1-v/top);
+ let s="";
+ for(let v=0;v<=top;v+=top>16?6:4)s+=`<line x1="${pl}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="13" style="fill:var(--mute)">${v} h</text>`;
+ const line=L.map((q,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(q.len).toFixed(1)).join("");
+ s+=`<path d="${line}L${x(n-1)} ${y(0)}L${x(0)} ${y(0)}Z" style="fill:var(--sunsoft)"/>`;
+ s+=`<path d="${line}" fill="none" style="stroke:var(--sun)" stroke-width="3"/>`;
+ const mon=["J","F","M","A","M","J","J","A","S","O","N","D"];
+ for(let m=0;m<12;m++){const i=(Date.UTC(Y,m,1)-Date.UTC(Y,0,1))/dayMs;s+=`<text x="${x(i)+4}" y="${H-6}" font-size="13" style="fill:var(--mute)">${mon[m]}</text>`}
+ const ti=(Date.UTC(info.sel[0],info.sel[1]-1,info.sel[2])-Date.UTC(Y,0,1))/dayMs;
+ s+=`<line x1="${x(ti)}" x2="${x(ti)}" y1="${pt}" y2="${y(0)}" style="stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="3 4"/><circle cx="${x(ti)}" cy="${y(L[ti].len)}" r="6" style="fill:var(--sun);stroke:var(--bg)" stroke-width="2"/>`;
+ svg.innerHTML=s;
+ $("yearTitle").textContent=`Durée du jour à ${P.name} en ${Y}`;
+ $("yearNote").textContent=`Jour le plus court : ${shortDate(...lo.d)}, ${dur(lo.len*36e5)}. Jour le plus long : ${shortDate(...hi.d)}, ${dur(hi.len*36e5)}. Le point marque ${off===0?"aujourd'hui":"le jour affiché"}.`;
+}
+
+/* ---- wind chill ---- */
+const BANDS=[
+ [0,"Risque faible","0 à −9 °C","Légère augmentation de l'inconfort. Habillez-vous chaudement et restez au sec.","Faible"],
+ [-10,"Risque modéré","−10 à −27 °C","Inconfortable. Risque d'hypothermie si vous restez longtemps dehors sans protection : habillez-vous en couches, avec tuque, mitaines et foulard.","Modéré"],
+ [-28,"Risque élevé","−28 à −39 °C","La peau exposée peut geler en 10 à 30 minutes. Couvrez la peau exposée, portez une couche extérieure coupe-vent et surveillez l'engourdissement ou le blanchiment du visage et des doigts.","Élevé"],
+ [-40,"Risque très élevé","−40 à −47 °C","La peau exposée peut geler en 5 à 10 minutes. Couvrez toute la peau exposée et limitez le temps passé dehors.","Très élevé"],
+ [-48,"Risque sévère","−48 à −54 °C","La peau exposée peut geler en 2 à 5 minutes. Couvrez toute la peau et limitez le temps dehors à quelques minutes.","Sévère"],
+ [-55,"Risque extrême","−55 °C et moins","La peau exposée peut geler en moins de 2 minutes. Les conditions extérieures sont dangereuses : restez à l'intérieur.","Extrême"]
+];
+function windChill(T,V){
+ if(T>10)return null;
+ if(V<=0)return T;
+ if(V<5)return T+((-1.59+0.1345*T)/5)*V;
+ const v=V**0.16;
+ return 13.12+0.6215*T-11.37*v+0.3965*T*v;
+}
+const PRESETS=[["Frais",-5,10],["Venteux",-15,30],["Mordant",-25,40],["Glacial",-32,50]];
+$("presets").innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p[0]} ${String(p[1]).replace("-","−")} °C · ${p[2]} km/h</button>`).join("");
+$("bands").innerHTML=BANDS.map(b=>`<div><b>${b[4]}</b>${b[2]}</div>`).join("");
+function renderWC(){
+ const T=parseFloat($("temp").value),V=parseFloat($("wind").value);
+ const bands=[...$("bands").children];
+ bands.forEach(b=>b.classList.remove("on"));
+ if(!isFinite(T)||!isFinite(V)||V<0){$("wcv").textContent="–";$("wcband").textContent="";$("wcadv").textContent="Entrez une température et une vitesse de vent de 0 ou plus.";return}
+ const w=windChill(T,V);
+ if(w==null){$("wcv").textContent=`${Math.round(T)} °C`;$("wcband").textContent="Pas de refroidissement éolien";$("wcadv").textContent="Le refroidissement éolien s'applique seulement à 10 °C ou moins.";return}
+ const r=Math.round(w);
+ $("wcv").textContent=`${r<0?"−":""}${Math.abs(r)} °C`;
+ if(r>0){$("wcband").textContent="Frais, peu de risque";$("wcadv").textContent="Refroidissement éolien au-dessus de zéro. Habillez-vous selon la météo.";return}
+ let i=0;for(let j=0;j<BANDS.length;j++)if(r<=BANDS[j][0])i=j;
+ $("wcband").textContent=BANDS[i][1];$("wcadv").textContent=BANDS[i][3];
+ bands[i].classList.add("on");
+}
+$("presets").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];manual=true;$("wxUse").hidden=!(WX&&P&&WX.key===placeKey(P));$("temp").value=p[1];$("wind").value=p[2];renderWC()});
+const typed=e=>{if(e.isTrusted){manual=true;$("wxUse").hidden=!(WX&&P&&WX.key===placeKey(P))}renderWC()};
+$("temp").addEventListener("input",typed);$("wind").addEventListener("input",typed);
+$("wxUse").addEventListener("click",()=>{manual=false;renderWx()});
+
+/* ---- daylight log ---- */
+const LOGK="winterlight.log";
+let log=store.get(LOGK,{});if(typeof log!=="object"||!log)log={};
+const goalSaved=store.get("winterlight.goal",null);
+if(goalSaved&&[...$("goal").options].some(o=>o.value===String(goalSaved)))$("goal").value=String(goalSaved);
+const localKey=k=>{const d=new Date();d.setDate(d.getDate()+k);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const mins=e=>typeof e==="number"?e:e&&+e.m||0;
+const total=k=>(log[localKey(k)]||[]).reduce((a,b)=>a+mins(b),0);
+const amDay=k=>(log[localKey(k)]||[]).some(e=>e&&e.am);
+// morning light: from first light to two hours after sunrise, the window the log note describes
+function amEnd(S){return S&&S.rise?Math.min(+S.rise+2*36e5,+S.set):null}
+function amNow(){
+ if(!P||!info)return false;
+ const S=info.day(0),now=Date.now(),e=amEnd(S);
+ // logging usually happens after coming back, so allow one more hour after the window
+ return!!e&&now>=+(S.dawn||S.rise)&&now<=e+36e5;
+}
+function paintAm(){
+ const S=P&&info?info.day(0):null,e=amEnd(S);
+ $("amLbl").textContent=e?`Sortie du matin (commencée avant ${clock(P.tz,e)})`:"Sortie du matin";
+ if(!$("amChk").dataset.touched)$("amChk").checked=amNow();
+}
+$("amChk").addEventListener("change",()=>{$("amChk").dataset.touched="1"});
+/* ---- milestones for the outdoor routine ---- */
+const BADGES=[
+ ["s3","streak",3,"3 jours de suite"],["s7","streak",7,"Une semaine de suite"],["s14","streak",14,"Deux semaines de suite"],
+ ["s30","streak",30,"Un mois de suite"],["s60","streak",60,"Deux mois de suite"],["s100","streak",100,"100 jours de suite"],
+ ["h5","hours",5,"5 h dehors cet hiver"],["h10","hours",10,"10 h dehors cet hiver"],["h25","hours",25,"25 h dehors cet hiver"],
+ ["h50","hours",50,"50 h dehors cet hiver"],["h100","hours",100,"100 h dehors cet hiver"],
+ ["m1","am",1,"Premier matin dehors"],["m5","am",5,"5 matins cet hiver"],["m10","am",10,"10 matins cet hiver"],["m25","am",25,"25 matins cet hiver"],["m50","am",50,"50 matins cet hiver"],
+ ["ms3","amrun",3,"3 matins de suite"],["ms7","amrun",7,"Une semaine de matins"]
+];
+const fmtMin=m=>m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${String(m%60).padStart(2,"0")}`:""}`;
+function gameStats(goal){
+ // longest run of days at the goal within the last 400 days, and minutes since November 1st
+ let best=0,run=0,amBest=0,amRun=0;
+ for(let k=-400;k<=0;k++){
+  if(total(k)>=goal){run++;if(run>best)best=run}else if(k<0)run=0;
+  if(amDay(k)){amRun++;if(amRun>amBest)amBest=amRun}else if(k<0)amRun=0;
+ }
+ const d=new Date(),y=d.getMonth()>=10?d.getFullYear():d.getFullYear()-1;
+ const start=new Date(y,10,1),days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-start)/864e5);
+ let season=0,goalDays=0,mornings=0;
+ for(let k=-days;k<=0;k++){const m=total(k);season+=m;if(m>=goal)goalDays++;if(amDay(k))mornings++}
+ return{best,season,goalDays,mornings,amBest};
+}
+let celebrated=store.get("winterlight.badges",null),cheered=[];
+function renderBadges(g){
+ const val=b=>b[1]==="streak"?g.best:b[1]==="am"?g.mornings:b[1]==="amrun"?g.amBest:g.season/60;
+ const on=BADGES.filter(b=>val(b)>=b[2]).map(b=>b[0]);
+ if(!Array.isArray(celebrated))celebrated=on.slice();
+ const fresh=on.filter(id=>!celebrated.includes(id));
+ $("badges").innerHTML=BADGES.map(b=>{
+  const v=val(b),ok=v>=b[2],pct=Math.min(100,100*v/b[2]);
+  const prog=ok?"Débloqué":b[1]==="streak"?`Record : ${g.best} / ${b[2]} jours`:b[1]==="am"?`${g.mornings} / ${b[2]} matin${b[2]>1?"s":""}`:b[1]==="amrun"?`Record : ${g.amBest} / ${b[2]} matins`:`${fmtMin(g.season)} sur ${b[2]} h`;
+  return`<li class="${ok?"on":""}${b[1].startsWith("am")?" amb":""}${fresh.includes(b[0])?" new":""}"><span class="t">${esc(b[3])}</span><span class="bar"><i style="width:${pct.toFixed(0)}%"></i></span><span class="p">${esc(prog)}</span></li>`;
+ }).join("");
+ if(fresh.length){
+  const names=BADGES.filter(b=>fresh.includes(b[0])).map(b=>b[3]);
+  $("cheer").textContent=`Jalon atteint : ${names.join(", ")}. Bravo, continuez comme ça!`;
+  $("cheer").hidden=false;cheered=fresh;
+ }else if(cheered.some(id=>!on.includes(id))){$("cheer").hidden=true;cheered=[]}
+ // a milestone lost again after "Annuler" can be celebrated again later
+ celebrated=on;
+ store.set("winterlight.badges",celebrated);
+}
+
+function renderLog(){
+ const goal=+$("goal").value,t=total(0);
+ $("todayMin").textContent=`${t} min`;
+ $("todayMsg").textContent=t>=goal?"Objectif du jour atteint. Bravo!":`Encore ${goal-t} min pour atteindre l'objectif du jour.`;
+ let st=0;for(let k=t>=goal?0:-1;k>-400;k--){if(total(k)>=goal)st++;else break}
+ $("streakN").textContent=String(st);
+ $("streakU").textContent=`jour${st>1?"s":""} de suite à ${goal} min ou plus`;
+ const g=gameStats(goal);
+ $("streakRec").textContent=g.best>st?`Record : ${g.best} jours`:st?"C'est votre record!":"";
+ $("streak").textContent=t<goal&&st>0?`Encore ${goal-t} min aujourd'hui pour allonger la série. Vos 14 derniers jours :`:st===0&&g.best>0?"Une série interrompue n'efface rien : chaque sortie compte. Vos 14 derniers jours :":"Vos 14 derniers jours :";
+ $("season").textContent=`Cet hiver (depuis le 1er novembre) : ${fmtMin(g.season)} dehors, ${g.goalDays} jour${g.goalDays>1?"s":""} à l'objectif, ${g.mornings} matin${g.mornings>1?"s":""} dehors.`;
+ paintAm();
+ renderBadges(g);
+ const vals=[];for(let k=-13;k<=0;k++)vals.push({k,m:total(k)});
+ const max=Math.max(goal*1.5,...vals.map(v=>v.m));
+ $("days").innerHTML=vals.map(v=>{const d=new Date();d.setDate(d.getDate()+v.k);return`<div title="${v.m} min"><i class="${v.m>=goal?"ok":""}" style="height:${(100*v.m/max).toFixed(0)}%"></i>${"DLMMJVS"[d.getDay()]}</div>`}).join("");
+}
+document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{const k=localKey(0),m=+b.dataset.add;(log[k]=log[k]||[]).push($("amChk").checked?{m,am:true}:m);store.set(LOGK,log);renderLog()}));
+$("undo").addEventListener("click",()=>{const k=localKey(0);if(log[k]&&log[k].length){log[k].pop();if(!log[k].length)delete log[k];store.set(LOGK,log);renderLog()}});
+const walkSaved=store.get("winterlight.walk",null);
+if(walkSaved&&[...$("walkLen").options].some(o=>o.value===String(walkSaved)))$("walkLen").value=String(walkSaved);
+$("walkLen").addEventListener("change",()=>{store.set("winterlight.walk",+$("walkLen").value);if(P&&info){walk();drawSky()}});
+$("walkLog").addEventListener("click",()=>{const k=localKey(Math.min(0,off)),m=+$("walkLen").value,w=info&&info.walk,e=amEnd(info&&info.T);(log[k]=log[k]||[]).push(w&&e&&w.a<=e?{m,am:true}:m);store.set(LOGK,log);renderLog()});
+$("goal").addEventListener("change",()=>{store.set("winterlight.goal",+$("goal").value);renderLog()});
+function lightWindow(){
+ const {T}=info;
+ if(!T.rise){$("window").textContent="";return}
+ const end=Math.min(T.rise.getTime()+2*36e5,T.set.getTime());
+ $("window").textContent=`La lumière du matin aide à régler l'horloge interne. À ${P.name} ${off===0?"aujourd'hui":"ce jour-là"}, cette période va d'environ ${clock(P.tz,T.rise)} à ${clock(P.tz,end)}.`;
+}
+
+/* ---- copy summary ---- */
+$("copy").addEventListener("click",async()=>{
+ if(!P||!info)return;
+ const {T}=info;
+ const times=T.rise?` (de ${clock(P.tz,T.rise)} à ${clock(P.tz,T.set)})`:"";
+ const g=$("gain").textContent;
+ const first=$("ms").querySelector("li");
+ const next=first&&first.querySelector(".l")?` Prochaine étape : ${first.querySelector(".l").textContent}, ${first.querySelector(".d").textContent}.`:"";
+ const txt=`${P.name}, ${longDate(...info.sel)} : ${dur(T.len)} de clarté${times}. ${g}${/[.!]$/.test(g)?"":"."}${next}`;
+ try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copié."}
+ catch(e){$("copied").textContent=txt}
+});
+
+/* ---- theme: light unless the viewer picks dark ---- */
+function paintTheme(){
+ const dark=document.documentElement.classList.contains("dark");
+ $("theme").textContent=dark?"Thème clair":"Thème sombre";
+ $("theme").setAttribute("aria-pressed",String(dark));
+}
+$("theme").addEventListener("click",()=>{
+ const dark=document.documentElement.classList.toggle("dark");
+ store.set("winterlight.theme",dark?"dark":"light");
+ paintTheme();
+});
+paintTheme();
+
+/* ---- day navigation ---- */
+function go(k){
+ const n=Math.max(-OFFMAX,Math.min(OFFMAX,k));
+ if(n===off)return;
+ off=n;render();
+}
+$("prev").addEventListener("click",()=>go(off-1));
+$("next").addEventListener("click",()=>go(off+1));
+$("back").addEventListener("click",()=>{go(0);$("next").focus()});
+addEventListener("keydown",e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ if(e.target.closest&&e.target.closest("input,select,textarea,button,[contenteditable]")&&!e.target.closest(".dnav"))return;
+ if(e.key==="ArrowLeft"){go(off-1);e.preventDefault()}
+ else if(e.key==="ArrowRight"){go(off+1);e.preventDefault()}
+});
+
+/* ---- place events ---- */
+function savePlace(){store.set("winterlight.place",sel.value==="custom"?{v:"custom",lat:$("lat").value,lon:$("lon").value}:{v:sel.value})}
+sel.addEventListener("change",()=>{$("custom").hidden=sel.value!=="custom";savePlace();render()});
+$("custom").addEventListener("submit",e=>{e.preventDefault();savePlace();render()});
+
+const skyObs=new ResizeObserver(()=>{drawSky()});skyObs.observe($("sky"));
+const yearObs=new ResizeObserver(()=>{drawYear()});yearObs.observe($("year"));
+render();renderWC();renderLog();
+setInterval(()=>{render();renderLog()},6e4);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
