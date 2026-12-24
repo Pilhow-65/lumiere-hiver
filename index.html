@@ -156,6 +156,16 @@ a.btn:hover,button:hover{border-color:var(--sun)}
 .flame:not(.on){filter:grayscale(1);opacity:.4;box-shadow:none}
 @media (max-width:480px){#dial{width:88px}.dayhead{gap:12px}.dayhead .big{font-size:clamp(34px,10.5vw,46px);white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.fx{display:none}.draw{animation:none;stroke-dashoffset:0}.sundot,.flame.on,.ic *,#ring.done .arc{animation:none!important}#ring .arc{transition:none}}
+.tcard{margin-top:18px;padding:18px 20px;border-radius:18px;background:var(--card);border:2px solid var(--sun);display:grid;gap:6px;box-shadow:0 6px 24px rgba(11,31,51,.08)}
+.tcard .tl{font-weight:700;color:var(--sun);text-transform:uppercase;letter-spacing:.04em;font-size:14px}
+.tcard .tt{font-size:clamp(30px,6vw,44px);font-weight:800;line-height:1.1}
+.tcrow{margin-top:8px}
+#tcGo{font-size:18px;padding:12px 22px}
+#tcGo.done{background:var(--card);color:var(--sun)}
+.tcprog{font-weight:600}
+.modebar{margin-top:12px}
+html.simple .hero .grid,html.simple main>section,html.simple body>section,html.simple footer{display:none}
+html.simple .hero{padding-bottom:28px}
 .help{background:var(--card);border-color:var(--sun);color:var(--sun)}
 .wopts{display:grid;gap:12px}
 .alert{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--ice);background:color-mix(in srgb,var(--ice) 12%,transparent);font-size:15px}
@@ -244,6 +254,18 @@ footer p+p{margin-top:8px}
    <button type="submit" class="pri">Utiliser cet endroit</button>
    <p class="note" id="customMsg">Heures affichées dans le fuseau horaire de votre appareil.</p>
   </form>
+  <div class="tcard" id="tcard">
+   <p class="tl" id="tcWhen"></p>
+   <p class="tt" id="tcTime">–</p>
+   <p id="tcMsg"></p>
+   <p class="alert" id="tcIce" hidden></p>
+   <div class="row tcrow">
+    <button type="button" class="pri" id="tcGo"></button>
+    <span class="tcprog" id="tcProg"></span>
+   </div>
+   <p class="note" id="tcDay"></p>
+  </div>
+  <p class="modebar"><button type="button" id="mode" aria-expanded="false"></button></p>
   <div class="grid">
    <div>
     <div class="dayhead">
@@ -956,6 +978,32 @@ function bestWin(S,d){
  const a=Math.max(+S.rise,Math.min(+S.noon-d/2,+S.set-d));
  return{a,b:a+d,short:false};
 }
+/* ---- simple mode: one card with today's outing, the rest folded away ---- */
+function paintCard(w,when,msg){
+ $("tcWhen").textContent=w?L(`Votre sortie · ${when}`,`Your outing · ${when}`):when;
+ $("tcTime").textContent=w?`${clock(P.tz,w.a)} ${L("à","to")} ${clock(P.tz,w.b)}`:"–";
+ $("tcMsg").textContent=msg;
+ const go=$("tcGo");go.hidden=off>0;
+ const today=!w||w.k!==0;
+ if(!go.classList.contains("done"))go.textContent=(off<0?L("J'ai marché ce jour-là","I walked that day"):today?L("J'ai marché aujourd'hui","I walked today"):L("J'y suis allé","I went"))+` (${$("walkLen").selectedOptions[0].text})`;
+}
+$("tcGo").addEventListener("click",()=>{
+ $("walkLog").click();
+ const go=$("tcGo");go.classList.add("done");go.textContent=L("C'est noté ✓ Bravo!","Logged ✓ Well done!");
+ setTimeout(()=>{go.classList.remove("done");if(P&&info)walk()},4000);
+});
+new MutationObserver(()=>{$("tcDay").textContent=`${$("dl").textContent} ${L("de clarté","of daylight")}. ${$("live").textContent}`}).observe($("live"),{childList:true,characterData:true,subtree:true});
+let simple=store.get("winterlight.simple",true)!==false;
+function paintMode(){
+ document.documentElement.classList.toggle("simple",simple);
+ $("mode").textContent=simple?L("Tout afficher : soleil, météo, carnet, ressources","Show everything: sun, weather, log, resources"):L("Revenir au mode simple","Back to simple mode");
+ $("mode").setAttribute("aria-expanded",String(!simple));
+}
+paintMode();
+$("mode").addEventListener("click",()=>{simple=!simple;store.set("winterlight.simple",simple);paintMode();if(P&&info){walk();drawSky&&drawSky()}});
+// the help link and other in-page links open the full page first
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a&&simple){simple=false;store.set("winterlight.simple",false);paintMode()}},true);
+
 function walk(){
  const d=+$("walkLen").value*6e4,{T,Tm}=info,now=Date.now(),c=t=>clock(P.tz,t);
  const alt=t=>Math.max(0,Math.round(sunAlt(t,P.lat,P.lng)));
@@ -988,8 +1036,10 @@ function walk(){
  $("walkTime").textContent=w?`${c(w.a)} ${L("à","to")} ${c(w.b)}`:"–";
  $("walkMsg").textContent=msg;
  $("walkLog").hidden=!w||w.k!==0||off>0;
+ paintCard(w,when,msg);
  $("walkLog").textContent=L(`J'y suis allé${off<0?" ce jour-là":""} : ajouter ${$("walkLen").selectedOptions[0].text} au carnet`,`I went${off<0?" that day":""}: add ${$("walkLen").selectedOptions[0].text} to the log`);
  iceAlert(w);
+ $("tcIce").hidden=$("ice").hidden;$("tcIce").textContent=$("ice").textContent;
  $("inviteBox").hidden=!w||w.b<now;
  calLinks();
 }
@@ -1415,6 +1465,7 @@ function renderBadges(g){
 
 function renderLog(){
  const goal=+$("goal").value,t=total(0);
+ setTimeout(()=>{const st=+$("streakN").textContent||0;$("tcProg").textContent=L(`Aujourd'hui : ${t} / ${goal} min${t>=goal?" ✓":""} · Série : ${st} jour${st>1?"s":""}`,`Today: ${t} / ${goal} min${t>=goal?" ✓":""} · Streak: ${st} day${st===1?"":"s"}`)},0);
  $("todayMin").textContent=`${t} min`;
  $("todayMsg").textContent=t>=goal?L("Objectif du jour atteint. Bravo!","Today's goal reached. Well done!"):L(`Encore ${goal-t} min pour atteindre l'objectif du jour.`,`${goal-t} more min to reach today's goal.`);
  const g=gameStats(goal),st=g.cur;
